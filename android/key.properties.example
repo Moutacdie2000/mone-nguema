@@ -1,0 +1,17 @@
+# Modèle de signature release — Jalon 9 · Maison MONE Nguema
+#
+# Copier ce fichier en android/key.properties (NE PAS committer) puis renseigner :
+storeFile=/Users/<vous>/mone-release.jks
+storePassword=<mot de passe keystore>
+keyAlias=mone
+keyPassword=<mot de passe clé>
+
+# Génération du keystore (une seule fois) :
+#   keytool -genkey -v -keystore ~/mone-release.jks -keyalg RSA \
+#     -keysize 2048 -validity 10000 -alias mone
+#
+# android/app/build.gradle lit déjà ce fichier (signingConfigs.release) et se
+# rabat sur la clé debug s'il est absent — aucune modification Gradle requise.
+#
+# Le bundle Play Store se construit ensuite avec :
+#   flutter build appbundle --release

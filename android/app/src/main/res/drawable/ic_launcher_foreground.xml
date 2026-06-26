@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monogramme MONE : anneau doré façon « couronne d'épines », centré dans la zone de sécurité -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Disque doré -->
+    <path
+        android:fillColor="#C5A059"
+        android:pathData="M32,54 a22,22 0 1,0 44,0 a22,22 0 1,0 -44,0z"/>
+    <!-- Évidement central bleu (effet anneau) -->
+    <path
+        android:fillColor="#102A6F"
+        android:pathData="M42,54 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0z"/>
+</vector>

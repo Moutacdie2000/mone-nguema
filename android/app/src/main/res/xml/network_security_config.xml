@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DEV uniquement : autorise le trafic en clair (http/ws) vers le backend local
+     sur le réseau Wi-Fi. En production, utiliser HTTPS/WSS et retirer ceci. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

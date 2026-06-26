@@ -1,0 +1,216 @@
+// Schéma de données MONE Nguema — miroir de lib/models.dart + lib/data/seed.dart.
+// Le JSON exposé par l'API reste en snake_case (mappé dans les services) conformément
+// à docs/API_CONTRACTS.md.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  manager
+  employee
+}
+
+enum StoreStatus {
+  open
+  low
+  closed
+}
+
+// ── Utilisateurs / Personnel ──────────────────────────────────
+model User {
+  id              String   @id
+  email           String   @unique
+  passwordHash    String
+  nom             String
+  initiales       String
+  role            Role     @default(employee)
+  poste           String?
+  telephone       String?
+  salaireBase     Float?
+  performanceMois Float?
+  points          Int      @default(0)
+  badges          String[] @default([])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt // horodatage de synchro (pull /sync)
+
+  ventes   Sale[]        @relation("caissier")
+  messages ChatMessage[]
+}
+
+// ── Stock ─────────────────────────────────────────────────────
+model Supplier {
+  id           String        @id
+  name         String
+  country      String?
+  leadTimeDays Int?
+  pricePerUnit Float?
+  materials    RawMaterial[]
+}
+
+model RawMaterial {
+  id            String          @id
+  nom           String
+  icon          String          @default("◐")
+  unite         String
+  actif         Float
+  reserve       Float
+  prixUnitaire  Float
+  seuilCritique Float           @default(25)
+  categorie     String? // catégorie libre (ex. « matière », « emballage »)
+  actifFlag     Boolean         @default(true) // matière active/désactivée (≠ champ `actif` = quantité)
+  supplierId    String?
+  supplier      Supplier?       @relation(fields: [supplierId], references: [id])
+  movements     StockMovement[]
+  updatedAt     DateTime        @default(now()) @updatedAt // horodatage de synchro (pull /sync)
+}
+
+model StockMovement {
+  id         String      @id @default(cuid())
+  materialId String
+  material   RawMaterial @relation(fields: [materialId], references: [id])
+  kind       String // in | out | adjustment
+  quantity   Float
+  label      String
+  at         DateTime    @default(now())
+}
+
+// ── Finances ──────────────────────────────────────────────────
+model FinancePeriod {
+  id        String   @id @default(cuid())
+  month     String   @unique // 2026-01
+  label     String // Jan
+  revenu    Float
+  depenses  Float
+  updatedAt DateTime @default(now()) @updatedAt // horodatage de synchro (pull /sync)
+}
+
+// ── Points de vente ───────────────────────────────────────────
+model Store {
+  id         String      @id
+  nom        String
+  ville      String
+  region     String
+  lat        Float?
+  lng        Float?
+  mapX       Float
+  mapY       Float
+  statut     StoreStatus @default(open)
+  stockRatio Int         @default(100)
+  caMois     Float       @default(0)
+  updatedAt  DateTime    @default(now()) @updatedAt // horodatage de synchro (pull /sync)
+  ventes     Sale[]
+}
+
+// ── Caisse / Ventes (POS) ─────────────────────────────────────
+model Sale {
+  id            String     @id // accepte l'id local 'LOC-...' (idempotence)
+  storeId       String
+  store         Store      @relation(fields: [storeId], references: [id])
+  total         Float
+  discount      Float      @default(0)
+  paymentMethod String // cash | card | mobile_money | credit
+  cashierId     String?
+  caissier      User?      @relation("caissier", fields: [cashierId], references: [id])
+  createdAt     DateTime   @default(now())
+  lines         SaleLine[]
+}
+
+model SaleLine {
+  id        Int    @id @default(autoincrement())
+  saleId    String
+  sale      Sale   @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId String
+  qty       Int
+  unitPrice Float
+}
+
+// ── Chat ──────────────────────────────────────────────────────
+model Channel {
+  id           String        @id
+  name         String
+  kind         String        @default("group") // group | dm
+  membersCount Int           @default(0)
+  messages     ChatMessage[]
+}
+
+model ChatMessage {
+  id         String   @id @default(cuid())
+  channelId  String
+  channel    Channel  @relation(fields: [channelId], references: [id])
+  fromUserId String?
+  from       User?    @relation(fields: [fromUserId], references: [id])
+  authorName String
+  text       String
+  at         DateTime @default(now())
+}
+
+// ── Calendrier / Événements ───────────────────────────────────
+model CalendarEvent {
+  id                 String           @id
+  day                Int
+  startsAt           DateTime
+  endsAt             DateTime?
+  title              String
+  location           String? // "where"
+  kind               String // meeting | delivery | demo | audit | closing
+  agenda             String[]         @default([])
+  whatsappMessageSid String?
+  whatsappSentAt     DateTime?
+  updatedAt          DateTime         @default(now()) @updatedAt // horodatage de synchro (pull /sync)
+  recipients         EventRecipient[]
+}
+
+model EventRecipient {
+  id         Int           @id @default(autoincrement())
+  eventId    String
+  event      CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  employeeId String
+  delivery   String        @default("queued") // queued | delivered | read | failed
+  readAt     DateTime?
+}
+
+// ── Production ────────────────────────────────────────────────
+model ProductionBatch {
+  id        String    @id
+  label     String
+  status    String    @default("planned") // planned | in_progress | done | aborted
+  target    Int
+  produced  Int       @default(0)
+  eta       DateTime?
+  updatedAt DateTime  @default(now()) @updatedAt // horodatage de synchro (pull /sync)
+}
+
+// ── Types / Référentiels (catégories, paramètres dynamiques) ──
+// Table générique des « types » paramétrables (ex. catégories de stock,
+// types d'événements, méthodes de paiement…). Clé métier : (categorie, valeur).
+model TypeItem {
+  id        String   @id // id client (idempotence upsert /types)
+  categorie String // ex. « stock_categorie », « event_kind »
+  valeur    String // code machine (ex. « emballage »)
+  libelle   String // libellé affiché (ex. « Emballage »)
+  couleur   String? // couleur hex optionnelle (ex. « #FF9900 »)
+  ordre     Int      @default(0) // ordre d'affichage
+  actif     Boolean  @default(true)
+  updatedAt DateTime @default(now()) @updatedAt // horodatage de synchro (pull /sync)
+
+  @@unique([categorie, valeur])
+}
+
+// ── Notifications ─────────────────────────────────────────────
+model Notification {
+  id       String   @id @default(cuid())
+  kind     String // stock_alert | payslip | delivery | whatsapp
+  title    String
+  subtitle String?
+  tag      String?
+  read     Boolean  @default(false)
+  at       DateTime @default(now())
+  userId   String?
+}

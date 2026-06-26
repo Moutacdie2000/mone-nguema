@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Charte MONE Nguema -->
+    <color name="mone_blue">#FF102A6F</color>
+    <color name="mone_gold">#FFC5A059</color>
+    <color name="mone_ink">#FF0A1330</color>
+</resources>

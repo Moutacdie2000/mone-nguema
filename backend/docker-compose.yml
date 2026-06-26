@@ -1,0 +1,32 @@
+# Infra de dev local : PostgreSQL + Adminer.
+# Le backend NestJS tourne sur l'hôte (npm run start:dev) et se connecte à localhost:5432.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mone_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mone
+      POSTGRES_PASSWORD: mone
+      POSTGRES_DB: mone_nguema
+    ports:
+      - "5433:5432"
+    volumes:
+      - mone_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mone -d mone_nguema"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  adminer:
+    image: adminer:latest
+    container_name: mone_adminer
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    depends_on:
+      - postgres
+
+volumes:
+  mone_pgdata:

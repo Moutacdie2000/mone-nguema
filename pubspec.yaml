@@ -1,0 +1,53 @@
+name: mone_nguema
+description: "MONE Nguema — application mobile de la maison de confiserie."
+publish_to: 'none'
+version: 2.6.1+261
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  google_fonts: ^6.2.1
+  fl_chart: ^0.68.0
+  intl: ^0.19.0
+  shared_preferences: ^2.2.3
+  http: ^1.2.1
+
+  # A4-SHARED — ouverture de WhatsApp pré-rempli (wa.me)
+  url_launcher: ^6.3.0
+
+  # Jalon 5 — génération PDF des fiches de paie
+  pdf: ^3.10.8
+  printing: ^5.12.0
+  crypto: ^3.0.3
+
+  # Jalon 8 — POS hors-ligne (base SQLite typée)
+  drift: ^2.18.0
+  drift_flutter: ^0.2.0
+
+  # Jalon 3 / 6 / 7 — auth JWT sécurisée, notifications push, chat temps réel
+  flutter_secure_storage: ^9.2.2
+  flutter_local_notifications: ^17.2.3
+  web_socket_channel: ^3.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  drift_dev: ^2.18.0
+  build_runner: ^2.4.0
+
+dependency_overrides:
+  # url_launcher_android 6.3.30 exige compileSdk 36 / AGP 8.9.1 (androidx.browser 1.9.0).
+  # On épingle une version compatible compileSdk 34 / AGP 8.6 pour rester sur la
+  # chaîne d'outils en cache (un bump Gradle/AGP bloque au téléchargement ici).
+  url_launcher_android: 6.3.14
+
+flutter:
+  uses-material-design: true
